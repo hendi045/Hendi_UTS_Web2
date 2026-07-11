@@ -3,28 +3,31 @@
 import React, { useState, useEffect } from 'react';
 import { Heart, ShoppingCart, CheckCircle2,} from 'lucide-react';
 import { useCartStore } from '../../store/cartStore';
+import { useProductStore } from '../../store/productStore';
 
 export default function Home() {
   const [activeCategory, setActiveCategory] = useState('Semua');
-  const [products, setProducts] = useState([]);
+  const { products, setProducts } = useProductStore();
   const [isLoading, setIsLoading] = useState(true);
   const addItem = useCartStore((state) => state.addItem);
 
-  // MENGAMBIL DATA DARI FILE JSON (SYARAT UTS)
+  // MENGAMBIL DATA DARI FILE JSON ATAU STORE
   useEffect(() => {
     const fetchProducts = async () => {
-      try {
-        const response = await fetch('/products.json');
-        const data = await response.json();
-        setProducts(data);
-      } catch (error) {
-        console.error("Gagal mengambil data produk:", error);
-      } finally {
-        setIsLoading(false);
+      setIsLoading(true);
+      if (products.length === 0) {
+        try {
+          const response = await fetch('/products.json');
+          const data = await response.json();
+          if (data && data.length > 0) setProducts(data);
+        } catch (error) {
+          console.error("Gagal mengambil data produk:", error);
+        }
       }
+      setIsLoading(false);
     };
     fetchProducts();
-  }, []);
+  }, [products.length, setProducts]);
 
   const categories = [
     { name: 'Semua', count: products.length },

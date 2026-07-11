@@ -81,7 +81,7 @@ export default function CheckoutPage() {
     setBaseShipping(selectedProv ? selectedProv.cost : 0);
   };
 
-  const handlePayment = (e) => {
+  const handlePayment = async (e) => {
     e.preventDefault();
     
     if (!formData.firstName || !formData.email || !formData.address || !formData.phone) {
@@ -96,35 +96,46 @@ export default function CheckoutPage() {
 
     setIsProcessing(true);
 
-    // SIMULASI PROSES PEMBAYARAN & SIMPAN KE LOCALSTORAGE (SYARAT UTS)
-    setTimeout(() => {
-      // 1. Generate ID Transaksi
-      const transactionId = `TRX-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-
-      // 2. Buat objek order
-      const newOrder = {
-        id: transactionId,
-        date: new Date().toISOString(),
-        customer: formData,
-        items: items,
-        shippingCost,
-        tax,
+    try {
+      const payload = {
+        userId: user?.id || 1, // Default fallback if no id
         totalAmount: grandTotal,
-        status: 'LUNAS (Simulasi)'
+        items: items.map(item => ({
+          id: parseInt(item.id),
+          quantity: item.quantity,
+          selectedSize: item.selectedSize || null,
+          selectedColor: item.selectedColor || null,
+          price: item.price
+        }))
       };
 
-      // 3. Simpan ke LocalStorage
-      addOrder(newOrder);
+      const res = await fetch('https://api-production-f26e.up.railway.app/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
 
-      // 4. Kosongkan keranjang
+      if (!res.ok) throw new Error('Checkout gagal');
+
+      const data = await res.json();
+      
+      // Clear local cart
       clearCart();
 
-      alert(`Pembayaran Berhasil!\nID Transaksi Anda: ${transactionId}`);
-      setIsProcessing(false);
+      alert(`Pembayaran Berhasil! Mengalihkan ke WhatsApp untuk notifikasi admin.`);
       
-      // Redirect ke halaman awal
+      // Redirect to WhatsApp using the backend generated URL
+      if (data.waUrl) {
+        window.open(data.waUrl, '_blank');
+      }
+
       router.push('/'); 
-    }, 1500);
+    } catch (err) {
+      console.error(err);
+      alert('Terjadi kesalahan saat checkout.');
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   if (!isClient || !isInitialized || !user) return <div className="min-h-screen pt-32 bg-background"></div>;

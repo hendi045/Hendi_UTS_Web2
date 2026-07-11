@@ -41,26 +41,54 @@ interface OrderState {
   orders: Order[];
   addOrder: (orderData: Order) => void;
   getOrdersByEmail: (email: string) => Order[];
+  updateOrderStatus: (id: string, status: string) => void;
 }
 
-export const useOrderStore = create<OrderState>()(
-  persist(
-    (set, get) => ({
-      orders: [],
-      
-      // Menyimpan transaksi baru ke LocalStorage
-      addOrder: (orderData) => {
-        const currentOrders = get().orders;
-        set({ orders: [orderData, ...currentOrders] });
-      },
-
-      // Opsional: Untuk melihat riwayat transaksi
-      getOrdersByEmail: (email) => {
-        return get().orders.filter(order => order.customer.email === email);
+export const useOrderStore = create<OrderState & { fetchOrders: () => Promise<void> }>((set, get) => {
+  const API_URL = 'https://api-production-f26e.up.railway.app/api/orders';
+  
+  return {
+    orders: [],
+    
+    fetchOrders: async () => {
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) throw new Error('Gagal memuat orders');
+        const data = await res.json();
+        set({ orders: data });
+      } catch (err) {
+        console.error(err);
       }
-    }),
-    {
-      name: 'warhope_orders', // Disimpan di Local Storage sesuai syarat UTS
+    },
+    
+    addOrder: (orderData) => {
+      // Logic for addOrder will actually be handled by checkout API response
+      // But we update state here just in case
+      const currentOrders = get().orders;
+      set({ orders: [orderData, ...currentOrders] });
+    },
+
+    getOrdersByEmail: (email) => {
+      return get().orders.filter(order => order.customer?.email === email);
+    },
+
+    updateOrderStatus: async (id, status) => {
+      try {
+        const res = await fetch(`${API_URL}/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status })
+        });
+        if (res.ok) {
+          set((state) => ({
+            orders: state.orders.map(order => 
+              order.id === id ? { ...order, status } : order
+            )
+          }));
+        }
+      } catch (error) {
+        console.error(error);
+      }
     }
-  )
-);
+  };
+});

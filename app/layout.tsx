@@ -9,8 +9,8 @@ import ToastProvider from "../components/ToastProvider"; // IMPORT TOAST PROVIDE
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Warhope | E-Commerce",
-  description: "Modern Casual Apparel & Streetwear",
+  title: "Warhope Aparell | E-Commerce",
+  description: "Premium Modern Casual Apparel & Streetwear",
 };
 
 export default function RootLayout({

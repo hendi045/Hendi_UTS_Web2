@@ -8,6 +8,7 @@ import { ShoppingBag, User, Search, Menu, X, ArrowRight, Heart } from 'lucide-re
 import { useCartStore } from '../store/cartStore';
 import { useWishlistStore } from '../store/wishlistStore';
 import { useAuthStore } from '../store/authStore';
+import { useProductStore } from '../store/productStore';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -22,7 +23,6 @@ export default function Navbar() {
   
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [products, setProducts] = useState([]);
 
   // Deteksi Scroll
   useEffect(() => {
@@ -31,22 +31,24 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // PENGAMBILAN PRODUK DARI JSON (SYARAT UTS)
+  const { products, setProducts } = useProductStore();
+
+  // PENGAMBILAN PRODUK DARI JSON JIKA STORE KOSONG
   useEffect(() => {
     const fetchProducts = async () => {
-      try {
-        const response = await fetch('/products.json');
-        const data = await response.json();
-        setProducts(data || []);
-      } catch (error) {
-        console.error("Gagal mengambil produk untuk search:", error);
+      if (products.length === 0) {
+        try {
+          const response = await fetch('/products.json');
+          const data = await response.json();
+          if (data && data.length > 0) setProducts(data);
+        } catch (error) {
+          console.error("Gagal mengambil produk untuk search:", error);
+        }
       }
     };
     
     fetchProducts();
-    // Catatan: Fungsi syncWishlistFromDB sudah dihapus karena state wishlist 
-    // sekarang otomatis disinkronisasi oleh LocalStorage via persist middleware.
-  }, []);
+  }, [products.length, setProducts]);
 
   const searchResults = useMemo(() => {
     if (searchQuery.trim() === '') return [];
@@ -89,9 +91,12 @@ export default function Navbar() {
             <img src="/assets/warhope-clear.PNG" alt="Warhope Logo" className="h-7 md:h-8 w-auto object-contain dark:invert transition-transform hover:scale-105" />
           </Link>
 
-          <div className="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
+          <div className="hidden md:flex items-center gap-6 absolute left-1/2 -translate-x-1/2">
             <Link href="/" className={`text-sm font-bold transition-colors ${pathname === '/' ? 'text-blue-600 dark:text-blue-400' : 'text-foreground/70 hover:text-foreground'}`}>Beranda</Link>
-            <Link href="/#katalog" className={`text-sm font-bold transition-colors ${pathname === '/katalog' ? 'text-blue-600 dark:text-blue-400' : 'text-foreground/70 hover:text-foreground'}`}>Katalog</Link>
+            <Link href="/#katalog" className={`text-sm font-bold transition-colors ${pathname === '/katalog' ? 'text-blue-600 dark:text-blue-400' : 'text-foreground/70 hover:text-foreground'}`}>Kategori/Katalog</Link>
+            {user && (
+              <Link href="/profile" className={`text-sm font-bold transition-colors ${pathname === '/profile' ? 'text-blue-600 dark:text-blue-400' : 'text-foreground/70 hover:text-foreground'}`}>Pesanan Saya</Link>
+            )}
             <Link href="/about" className={`text-sm font-bold transition-colors ${pathname === '/about' ? 'text-blue-600 dark:text-blue-400' : 'text-foreground/70 hover:text-foreground'}`}>Tentang Kami</Link>
           </div>
 
