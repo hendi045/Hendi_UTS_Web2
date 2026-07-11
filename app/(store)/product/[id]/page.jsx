@@ -7,6 +7,7 @@ import { ArrowLeft, Minus, Plus, ShoppingBag, ShieldCheck, Star, MessageSquare }
 
 import { useCartStore } from '../../../../store/cartStore';
 import { useAuthStore } from '../../../../store/authStore';
+import { useProductStore } from '../../../../store/productStore';
 
 export default function ProductDetail() {
   const params = useParams();
@@ -33,34 +34,42 @@ export default function ProductDetail() {
   const { user } = useAuthStore();
   const addItem = useCartStore((state) => state.addItem);
 
-  // EFEK MENCARI PRODUK DARI JSON LOKAL
+  const { products, setProducts } = useProductStore();
+
+  // EFEK MENCARI PRODUK DARI JSON LOKAL ATAU STORE
   useEffect(() => {
     const fetchProduct = async () => {
       if (!id) return;
       setIsLoading(true);
-      try {
-        const response = await fetch('/products.json');
-        const productsData = await response.json();
-        
-        // Cari produk berdasarkan ID (harus di-parse ke number)
-        const foundProduct = productsData.find(p => p.id === id);
-        
-        if (foundProduct) {
-          setProduct(foundProduct);
-          // Set default size (kalau ada logic array, kalau tidak pakai "M")
-          setSelectedSize(Array.isArray(foundProduct.sizes) ? foundProduct.sizes[0] : 'M');
-        } else {
-          router.push('/');
+      
+      let currentProducts = products;
+      if (currentProducts.length === 0) {
+        try {
+          const response = await fetch('/products.json');
+          const productsData = await response.json();
+          if (productsData && productsData.length > 0) {
+            setProducts(productsData);
+            currentProducts = productsData;
+          }
+        } catch (error) {
+          console.error(error);
         }
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setIsLoading(false);
       }
+
+      // Cari produk berdasarkan ID (perhatikan tipe data string/number)
+      const foundProduct = currentProducts.find(p => String(p.id) === String(id));
+      
+      if (foundProduct) {
+        setProduct(foundProduct);
+        setSelectedSize(Array.isArray(foundProduct.sizes) ? foundProduct.sizes[0] : 'M');
+      } else {
+        router.push('/');
+      }
+      setIsLoading(false);
     };
 
     fetchProduct();
-  }, [id, router]);
+  }, [id, router, products.length, setProducts]);
 
   if (isLoading || !product) {
     return (

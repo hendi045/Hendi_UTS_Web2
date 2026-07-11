@@ -5,43 +5,20 @@ import Link from 'next/link';
 import { Heart, CheckCircle2, Mail, ArrowRight, Sparkles, ShieldCheck, Truck, Star, ArrowDownAZ, ArrowUpZA } from 'lucide-react';
 import AddToCartButton from '../components/AddToCartButton';
 
-// 1. Didefinisikan Interface Product agar TypeScript paham struktur datanya
-interface Product {
-  id: string;
-  name: string;
-  category: string;
-  price: number;
-  image: string;
-  description: string;
-  colors?: string[];
-  sizes?: string[];
-}
+// Interface Product sekarang di-import dari store/productStore.ts
+import { useProductStore, Product } from '../store/productStore';
 
 export default function Home() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { products, fetchProducts, isLoading } = useProductStore();
   
   // STATE UNTUK FILTER & SORTING
   const [activeCategory, setActiveCategory] = useState('Semua');
   const [sortOrder, setSortOrder] = useState<'default' | 'murah' | 'mahal'>('default');
 
-  // Mengambil data produk dari JSON lokal
+  // Mengambil data produk dari backend API
   useEffect(() => {
-    const fetchProducts = async () => {
-      setIsLoading(true);
-      try {
-        const response = await fetch('/products.json');
-        const data = await response.json();
-        setProducts(data);
-      } catch (error) {
-        console.error("Gagal mengambil data produk:", error);
-      } finally {
-        setIsLoading(false); // Pastikan loading berhenti meskipun berhasil/gagal
-      }
-    };
-
     fetchProducts();
-  }, []);
+  }, [fetchProducts]);
 
   const formatRupiah = (number: number) => {
     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number);
@@ -50,10 +27,10 @@ export default function Home() {
   // Menghitung jumlah produk per kategori secara dinamis
   const categories = [
     { name: 'Semua', count: products.length },
-    { name: 'T-Shirts', count: products.filter(p => p.category === 'T-Shirts').length },
-    { name: 'Hoodies', count: products.filter(p => p.category === 'Hoodies').length },
-    { name: 'Pants', count: products.filter(p => p.category === 'Pants').length },
-    { name: 'Accessories', count: products.filter(p => p.category === 'Accessories').length },
+    { name: 'T-Shirts', count: products.filter((p: Product) => p.category === 'T-Shirts').length },
+    { name: 'Hoodies', count: products.filter((p: Product) => p.category === 'Hoodies').length },
+    { name: 'Pants', count: products.filter((p: Product) => p.category === 'Pants').length },
+    { name: 'Accessories', count: products.filter((p: Product) => p.category === 'Accessories').length },
   ];
 
   // LOGIKA CERDAS: Filter Kategori KEMUDIAN Sorting Harga
@@ -61,13 +38,13 @@ export default function Home() {
     // 1. Filter Kategori
     const result = activeCategory === 'Semua' 
       ? [...products] 
-      : products.filter(p => p.category === activeCategory);
+      : products.filter((p: Product) => p.category === activeCategory);
 
     // 2. Sorting Harga
     if (sortOrder === 'murah') {
-      result.sort((a, b) => a.price - b.price); // Termurah ke Termahal
+      result.sort((a: Product, b: Product) => a.price - b.price); // Termurah ke Termahal
     } else if (sortOrder === 'mahal') {
-      result.sort((a, b) => b.price - a.price); // Termahal ke Termurah
+      result.sort((a: Product, b: Product) => b.price - a.price); // Termahal ke Termurah
     }
 
     return result;
@@ -83,19 +60,19 @@ export default function Home() {
         <div className="md:col-span-2 relative bg-slate-200 dark:bg-slate-800 rounded-4xl overflow-hidden min-h-100 md:min-h-125 group">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img 
-            src="https://plus.unsplash.com/premium_photo-1687294575653-288f6105c4a2?q=80&w=1200&auto=format&fit=crop" 
+            src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=1200&auto=format&fit=crop" 
             alt="Fashion Lifestyle" 
             className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
           />
           <div className="absolute inset-0 bg-linear-to-t from-slate-900/90 via-slate-900/20 to-transparent"></div>
           <div className="absolute bottom-0 left-0 p-8 md:p-12 text-white">
             <span className="inline-block bg-white/20 backdrop-blur-md px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-4 border border-white/20">
-              Koleksi Musim Panas
+              Koleksi Eksklusif
             </span>
             <h1 className="text-4xl md:text-6xl font-black tracking-tight mb-6 leading-tight animate-in fade-in slide-in-from-bottom-4 duration-700">
-              Esensi Kasual <br />Untuk Modernitas.
+              Gaya Premium <br />Untuk Keseharian.
             </h1>
-            <Link href="#katalog" className="bg-white text-slate-900 px-8 py-3.5 rounded-full font-bold text-sm hover:bg-slate-100 transition-all shadow-lg inline-flex items-center gap-2 group/btn animate-in fade-in slide-in-from-bottom-6 duration-700 delay-100">
+            <Link href="#katalog" className="bg-emerald-600 text-white px-8 py-3.5 rounded-full font-bold text-sm hover:bg-emerald-700 transition-all shadow-lg inline-flex items-center gap-2 group/btn animate-in fade-in slide-in-from-bottom-6 duration-700 delay-100">
               Eksplorasi Koleksi
               <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
             </Link>
@@ -104,11 +81,11 @@ export default function Home() {
 
         <div className="flex flex-col gap-4 md:gap-6">
           <div className="bg-slate-900 rounded-4xl p-8 flex-1 flex flex-col justify-center relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 rounded-full blur-3xl -translate-y-10 translate-x-10"></div>
-            <Sparkles className="w-8 h-8 text-blue-400 mb-4" />
-            <h2 className="text-2xl font-black text-white tracking-tight mb-2">Diskon 20%</h2>
-            <p className="text-slate-400 text-sm font-medium mb-6">Untuk pembelian pertama apparel berbahan linen premium.</p>
-            <Link href="#katalog" className="text-white font-bold text-sm flex items-center gap-1 hover:text-blue-400 transition-colors">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/20 rounded-full blur-3xl -translate-y-10 translate-x-10"></div>
+            <Sparkles className="w-8 h-8 text-emerald-400 mb-4" />
+            <h2 className="text-2xl font-black text-white tracking-tight mb-2">Diskon 25%</h2>
+            <p className="text-slate-400 text-sm font-medium mb-6">Untuk pembelian pertama produk apparel unggulan.</p>
+            <Link href="#katalog" className="text-white font-bold text-sm flex items-center gap-1 hover:text-emerald-400 transition-colors">
               Belanja Sekarang <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -116,13 +93,13 @@ export default function Home() {
           <div className="bg-slate-100 dark:bg-slate-800 rounded-4xl relative overflow-hidden flex-1 group">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img 
-              src="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?q=80&w=600&auto=format&fit=crop" 
-              alt="Knitwear" 
+              src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?q=80&w=600&auto=format&fit=crop" 
+              alt="Streetwear" 
               className="absolute inset-0 w-full h-full object-cover grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-700"
             />
             <div className="absolute inset-0 bg-slate-900/40 group-hover:bg-transparent transition-all duration-500"></div>
             <div className="absolute inset-0 flex items-center justify-center">
-              <h3 className="text-2xl font-black text-white tracking-widest uppercase shadow-sm">Knitwear</h3>
+              <h3 className="text-2xl font-black text-white tracking-widest uppercase shadow-sm">Streetwear</h3>
             </div>
           </div>
         </div>
@@ -130,31 +107,31 @@ export default function Home() {
 
       {/* --- TRUST BADGES --- */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-20">
-        <div className="bg-white dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 flex items-center gap-4 shadow-sm transition-colors">
-          <div className="w-12 h-12 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center shrink-0">
-            <Truck className="w-6 h-6 text-foreground" />
+        <div className="bg-white dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 flex items-center gap-4 shadow-sm transition-colors hover:border-emerald-500/30">
+          <div className="w-12 h-12 bg-emerald-50 dark:bg-emerald-900/30 rounded-full flex items-center justify-center shrink-0">
+            <Truck className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
           </div>
           <div>
             <h4 className="font-bold text-foreground text-sm">Gratis Pengiriman</h4>
             <p className="text-xs text-foreground/60 mt-1">Ke seluruh Indonesia</p>
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 flex items-center gap-4 shadow-sm transition-colors">
-          <div className="w-12 h-12 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-6 h-6 text-foreground" />
+        <div className="bg-white dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 flex items-center gap-4 shadow-sm transition-colors hover:border-emerald-500/30">
+          <div className="w-12 h-12 bg-emerald-50 dark:bg-emerald-900/30 rounded-full flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
           </div>
           <div>
             <h4 className="font-bold text-foreground text-sm">Kualitas Terjamin</h4>
-            <p className="text-xs text-foreground/60 mt-1">100% material organik</p>
+            <p className="text-xs text-foreground/60 mt-1">Material premium terbaik</p>
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 flex items-center gap-4 shadow-sm transition-colors">
-          <div className="w-12 h-12 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center shrink-0">
-            <Heart className="w-6 h-6 text-foreground" />
+        <div className="bg-white dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 flex items-center gap-4 shadow-sm transition-colors hover:border-emerald-500/30">
+          <div className="w-12 h-12 bg-emerald-50 dark:bg-emerald-900/30 rounded-full flex items-center justify-center shrink-0">
+            <Heart className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
           </div>
           <div>
             <h4 className="font-bold text-foreground text-sm">Desain Eksklusif</h4>
-            <p className="text-xs text-foreground/60 mt-1">Gaya kasual modern</p>
+            <p className="text-xs text-foreground/60 mt-1">Gaya modern & trendi</p>
           </div>
         </div>
       </section>
@@ -163,8 +140,8 @@ export default function Home() {
       <section id="katalog" className="scroll-mt-32">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-8 gap-4">
           <div>
-            <span className="text-blue-600 font-bold text-xs tracking-widest uppercase mb-2 block">Katalog Utama</span>
-            <h2 className="text-3xl md:text-4xl font-black tracking-tight text-foreground">Kurasi Pilihan</h2>
+            <span className="text-emerald-600 font-bold text-xs tracking-widest uppercase mb-2 block">Katalog Utama</span>
+            <h2 className="text-3xl md:text-4xl font-black tracking-tight text-foreground">Koleksi Pilihan</h2>
           </div>
           
           {/* TOMBOL PENGURUTAN HARGA DI SEBELAH KANAN ATAS */}
@@ -177,13 +154,13 @@ export default function Home() {
             </button>
             <button 
               onClick={() => setSortOrder('murah')}
-              className={`px-4 py-2 text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1 flex-1 sm:flex-none ${sortOrder === 'murah' ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' : 'text-foreground/50 hover:text-foreground'}`}
+              className={`px-4 py-2 text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1 flex-1 sm:flex-none ${sortOrder === 'murah' ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400' : 'text-foreground/50 hover:text-foreground'}`}
             >
               <ArrowDownAZ className="w-3.5 h-3.5" /> Termurah
             </button>
             <button 
               onClick={() => setSortOrder('mahal')}
-              className={`px-4 py-2 text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1 flex-1 sm:flex-none ${sortOrder === 'mahal' ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' : 'text-foreground/50 hover:text-foreground'}`}
+              className={`px-4 py-2 text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1 flex-1 sm:flex-none ${sortOrder === 'mahal' ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400' : 'text-foreground/50 hover:text-foreground'}`}
             >
               <ArrowUpZA className="w-3.5 h-3.5" /> Termahal
             </button>
@@ -207,7 +184,7 @@ export default function Home() {
                       {cat.name}
                     </span>
                     {activeCategory === cat.name ? (
-                      <CheckCircle2 className="w-4 h-4 text-blue-600" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     ) : (
                       <span className="text-[10px] bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md text-foreground/50 font-bold">{cat.count}</span>
                     )}
@@ -237,7 +214,7 @@ export default function Home() {
             ) : (
               // LOOPING DATA PRODUK
               processedProducts.map((product: Product) => (
-                <div key={product.id} className="bg-white dark:bg-slate-800/50 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 hover:shadow-xl hover:border-slate-200 dark:hover:border-slate-700 transition-all duration-300 overflow-hidden group flex flex-col">
+                <div key={product.id} className="bg-white dark:bg-slate-800/50 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 hover:shadow-xl hover:border-emerald-500/30 dark:hover:border-emerald-500/30 transition-all duration-300 overflow-hidden group flex flex-col">
                   <Link href={`/product/${product.id}`} className="block aspect-4/5 bg-slate-100 dark:bg-slate-900 relative overflow-hidden p-2">
                     <div className="w-full h-full rounded-2xl overflow-hidden relative">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -249,7 +226,7 @@ export default function Home() {
                   <div className="p-6 flex flex-col flex-1">
                     <p className="text-[10px] font-bold text-foreground/40 uppercase tracking-widest mb-2">{product.category}</p>
                     <Link href={`/product/${product.id}`}>
-                      <h3 className="text-lg font-bold text-foreground mb-1 leading-tight hover:text-blue-600 transition-colors line-clamp-1">{product.name}</h3>
+                      <h3 className="text-lg font-bold text-foreground mb-1 leading-tight hover:text-emerald-600 transition-colors line-clamp-1">{product.name}</h3>
                     </Link>
                     
                     <div className="flex items-center gap-1 text-xs font-bold text-yellow-500 mb-2">
@@ -275,25 +252,25 @@ export default function Home() {
 
       {/* --- NEWSLETTER --- */}
       <section className="mt-24">
-        <div className="bg-slate-100 dark:bg-slate-800/50 rounded-4xl p-8 md:p-16 relative overflow-hidden flex flex-col md:flex-row items-center gap-12 border border-transparent dark:border-slate-800">
-          <div className="absolute top-0 right-0 w-1/2 h-full hidden md:block opacity-5 dark:opacity-10">
-            <Mail className="w-full h-full -translate-y-20 translate-x-20 text-slate-900 dark:text-white" />
+        <div className="bg-slate-900 rounded-4xl p-8 md:p-16 relative overflow-hidden flex flex-col md:flex-row items-center gap-12 border border-transparent">
+          <div className="absolute top-0 right-0 w-1/2 h-full hidden md:block opacity-5">
+            <Mail className="w-full h-full -translate-y-20 translate-x-20 text-white" />
           </div>
           
           <div className="relative z-10 flex-1 space-y-6">
-            <h2 className="text-3xl md:text-5xl font-black tracking-tight text-foreground leading-tight">
+            <h2 className="text-3xl md:text-5xl font-black tracking-tight text-white leading-tight">
               Bergabunglah <br/>Bersama Kami.
             </h2>
-            <p className="text-foreground/70 font-medium text-lg max-w-md">
-              Dapatkan akses awal untuk rilisan terbatas, pembaruan misi organik kami, dan diskon 10% untuk pesanan pertama Anda.
+            <p className="text-slate-300 font-medium text-lg max-w-md">
+              Dapatkan akses awal untuk rilisan terbatas, pembaruan koleksi eksklusif, dan diskon 15% untuk pesanan pertama Anda.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 pt-4">
               <input 
                 type="email" 
                 placeholder="Masukkan alamat email..." 
-                className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full px-6 py-4 text-sm focus:ring-2 focus:ring-blue-600 outline-none transition-all text-foreground"
+                className="flex-1 bg-white/10 border border-white/20 rounded-full px-6 py-4 text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition-all text-white placeholder:text-white/50"
               />
-              <button className="bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-8 py-4 rounded-full font-bold hover:bg-blue-600 dark:hover:bg-blue-500 hover:text-white hover:shadow-lg transition-all active:scale-95 whitespace-nowrap">
+              <button className="bg-emerald-600 text-white px-8 py-4 rounded-full font-bold hover:bg-emerald-500 hover:shadow-lg hover:shadow-emerald-600/20 transition-all active:scale-95 whitespace-nowrap">
                 Berlangganan
               </button>
             </div>

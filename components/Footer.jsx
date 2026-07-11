@@ -83,7 +83,7 @@ export default function Footer() {
 
       <div className="max-w-7xl mx-auto pt-8 border-t border-slate-100 dark:border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">
         <p className="text-xs text-foreground/50 font-medium">
-          &copy; {currentYear} Warhope Apparel. Hak Cipta Dilindungi.
+          &copy; {currentYear} Warhope Aparell. Hak Cipta Dilindungi.
         </p>
         <div className="flex items-center gap-4 text-xs text-foreground/50 font-medium">
           <Link href="#" className="hover:text-foreground transition-colors">Privasi</Link>
