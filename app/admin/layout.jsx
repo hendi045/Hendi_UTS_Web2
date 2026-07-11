@@ -9,8 +9,12 @@ import { useAuthStore } from '../../store/authStore';
 export default function AdminLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, isInitialized, logout } = useAuthStore();
+  const { user, isInitialized, logout, checkAuth } = useAuthStore();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
 
   useEffect(() => {
     if (isInitialized && (!user || user.role !== 'admin')) {
