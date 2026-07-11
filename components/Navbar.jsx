@@ -31,24 +31,13 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const { products, setProducts } = useProductStore();
+  const { products, fetchProducts } = useProductStore();
 
-  // PENGAMBILAN PRODUK DARI JSON JIKA STORE KOSONG
   useEffect(() => {
-    const fetchProducts = async () => {
-      if (products.length === 0) {
-        try {
-          const response = await fetch('/products.json');
-          const data = await response.json();
-          if (data && data.length > 0) setProducts(data);
-        } catch (error) {
-          console.error("Gagal mengambil produk untuk search:", error);
-        }
-      }
-    };
-    
-    fetchProducts();
-  }, [products.length, setProducts]);
+    if (products.length === 0) {
+      fetchProducts().catch(err => console.error("Gagal mengambil produk untuk search:", err));
+    }
+  }, [products.length, fetchProducts]);
 
   const searchResults = useMemo(() => {
     if (searchQuery.trim() === '') return [];
